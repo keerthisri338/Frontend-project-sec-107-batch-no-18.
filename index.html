@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Medical System - Virtual Consultant</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #0a6cff;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-size: 1.5em;
+    }
+    .container {
+      max-width: 420px;
+      margin: 40px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h2 {
+      text-align: center;
+      color: #333;
+    }
+    input, button, select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #0a6cff;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background-color: #084dbf;
+    }
+    #dashboard, #consultation, #successMsg {
+      display: none;
+    }
+    .success {
+      color: green;
+      font-weight: bold;
+      text-align: center;
+    }
+    ul {
+      list-style-type: none;
+      padding: 0;
+    }
+    li {
+      background: #f7f7f7;
+      margin: 5px 0;
+      padding: 8px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <header>Online Medical System - Virtual Consultant</header>
+
+  <!-- LOGIN PAGE -->
+  <div class="container" id="loginPage">
+    <h2>Login</h2>
+    <input type="text" id="loginUser" placeholder="Username" />
+    <input type="password" id="loginPass" placeholder="Password" />
+    <button onclick="login()">Login</button>
+    <p style="text-align:center;">No account? <a href="#" onclick="showRegister()">Register</a></p>
+  </div>
+
+  <!-- REGISTER PAGE -->
+  <div class="container" id="registerPage">
+    <h2>Register</h2>
+    <input type="text" id="regUser" placeholder="Username" />
+    <input type="password" id="regPass" placeholder="Password" />
+    <button onclick="register()">Register</button>
+    <p style="text-align:center;">Have an account? <a href="#" onclick="showLogin()">Login</a></p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="container" id="dashboard">
+    <h2>Welcome, <span id="userDisplay"></span></h2>
+    <button onclick="startConsult()">Start Consultation</button>
+    <h3>Your Appointments</h3>
+    <ul id="appointmentList"></ul>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- CONSULTATION -->
+  <div class="container" id="consultation">
+    <h2>Virtual Consultation</h2>
+    <label>Select Appointment Date:</label>
+    <input type="date" id="appointDate" />
+    <label>Select Time:</label>
+    <select id="appointTime">
+      <option value="">Select Time</option>
+      <option>09:00 AM</option>
+      <option>11:00 AM</option>
+      <option>02:00 PM</option>
+      <option>04:00 PM</option>
+    </select>
+    <button onclick="bookAppointment()">Book Appointment</button>
+    <button onclick="endConsult()">End Consultation</button>
+  </div>
+
+  <!-- SUCCESS MESSAGE -->
+  <div class="container" id="successMsg">
+    <h2 class="success">Consultation Successful!</h2>
+    <p style="text-align:center;">Your appointment has been booked successfully.</p>
+    <button onclick="goToDashboard()">Back to Dashboard</button>
+  </div>
+
+  <script>
+    const loginPage = document.getElementById("loginPage");
+    const registerPage = document.getElementById("registerPage");
+    const dashboard = document.getElementById("dashboard");
+    const consultation = document.getElementById("consultation");
+    const successMsg = document.getElementById("successMsg");
+    const userDisplay = document.getElementById("userDisplay");
+    const appointmentList = document.getElementById("appointmentList");
+
+    function showLogin() {
+      registerPage.style.display = "none";
+      loginPage.style.display = "block";
+    }
+
+    function showRegister() {
+      loginPage.style.display = "none";
+      registerPage.style.display = "block";
+    }
+
+    function register() {
+      const user = document.getElementById("regUser").value;
+      const pass = document.getElementById("regPass").value;
+      if (user && pass) {
+        localStorage.setItem(`user_${user}`, pass);
+        localStorage.setItem(`appointments_${user}`, JSON.stringify([]));
+        alert("Registration successful! Please login.");
+        showLogin();
+      } else {
+        alert("Enter valid details!");
+      }
+    }
+
+    function login() {
+      const user = document.getElementById("loginUser").value;
+      const pass = document.getElementById("loginPass").value;
+      if (localStorage.getItem(`user_${user}`) === pass) {
+        localStorage.setItem("currentUser", user);
+        userDisplay.textContent = user;
+        showDashboard();
+      } else {
+        alert("Invalid login details!");
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("currentUser");
+      dashboard.style.display = "none";
+      showLogin();
+    }
+
+    function startConsult() {
+      dashboard.style.display = "none";
+      consultation.style.display = "block";
+    }
+
+    function bookAppointment() {
+      const user = localStorage.getItem("currentUser");
+      const date = document.getElementById("appointDate").value;
+      const time = document.getElementById("appointTime").value;
+      if (date && time) {
+        let appointments = JSON.parse(localStorage.getItem(`appointments_${user}`)) || [];
+        appointments.push({ date, time });
+        localStorage.setItem(`appointments_${user}`, JSON.stringify(appointments));
+        alert("Appointment booked successfully!");
+      } else {
+        alert("Please select date and time!");
+      }
+    }
+
+    function endConsult() {
+      consultation.style.display = "none";
+      successMsg.style.display = "block";
+    }
+
+    function goToDashboard() {
+      successMsg.style.display = "none";
+      showDashboard();
+    }
+
+    function showDashboard() {
+      const user = localStorage.getItem("currentUser");
+      if (!user) return showLogin();
+
+      loginPage.style.display = "none";
+      registerPage.style.display = "none";
+      consultation.style.display = "none";
+      successMsg.style.display = "none";
+      dashboard.style.display = "block";
+      userDisplay.textContent = user;
+
+      loadAppointments();
+    }
+
+    function loadAppointments() {
+      const user = localStorage.getItem("currentUser");
+      const appointments = JSON.parse(localStorage.getItem(`appointments_${user}`)) || [];
+      appointmentList.innerHTML = "";
+      if (appointments.length === 0) {
+        appointmentList.innerHTML = "<li>No appointments yet.</li>";
+      } else {
+        appointments.forEach(app => {
+          const li = document.createElement("li");
+          li.textContent = `${app.date} at ${app.time}`;
+          appointmentList.appendChild(li);
+        });
+      }
+    }
+
+    // Auto-login if session exists
+    window.onload = () => {
+      const currentUser = localStorage.getItem("currentUser");
+      if (currentUser) {
+        showDashboard();
+      } else {
+        showLogin();
+      }
+    };
+  </script>
+</body>
+</html>
